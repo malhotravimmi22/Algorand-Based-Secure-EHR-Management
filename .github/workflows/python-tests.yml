@@ -9,6 +9,23 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-22.04
+    services:
+      postgres:
+        image: postgres:14.9
+        env:
+          POSTGRES_DB: ehr_research
+          POSTGRES_USER: ehr_app
+          POSTGRES_PASSWORD: ehr_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ehr_app -d ehr_research"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ehr_app:ehr_ci_password@localhost:5432/ehr_research
+      EHR_STORAGE_BACKEND: postgres
     steps:
       - name: Download source archive
         shell: bash
@@ -25,9 +42,14 @@ jobs:
       - name: Install pinned Python dependencies
         working-directory: source/Algorand-Based-Secure-EHR-Management
         run: python -m pip install -r requirements.txt
+      - name: Initialize PostgreSQL 14.9 schema
+        working-directory: source/Algorand-Based-Secure-EHR-Management
+        env:
+          PGPASSWORD: ehr_ci_password
+        run: psql -h localhost -U ehr_app -d ehr_research -v ON_ERROR_STOP=1 -f database/schema.sql
       - name: Compile Python sources
         working-directory: source/Algorand-Based-Secure-EHR-Management
         run: python -m compileall -q .
-      - name: Run synthetic unit tests
+      - name: Run synthetic and PostgreSQL integration tests
         working-directory: source/Algorand-Based-Secure-EHR-Management
         run: python -m pytest -q
