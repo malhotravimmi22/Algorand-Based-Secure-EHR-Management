@@ -100,7 +100,7 @@ def approval_program():
         pt.Assert(pt.Txn.application_args.length() == pt.Int(2)),
         pt.Assert(hospital_arg_valid),
         pt.Assert(pt.App.box_get(box_name).hasValue()),
-        pt.Assert(pt.App.box_del(box_name)),
+        pt.Assert(pt.App.box_delete(box_name)),
         pt.Approve(),
     )
 
