@@ -17,7 +17,7 @@ class FakeAlgod:
         return "TEST-TX-ID"
 
 
-def signed_call(private_key, sender, app_id, args):
+def signed_call(private_key, sender, app_id, args, include_box=True):
     params = SuggestedParams(
         fee=1000, first=1, last=100,
         gh=base64.b64encode(b"g" * 32).decode("ascii"),
@@ -26,6 +26,7 @@ def signed_call(private_key, sender, app_id, args):
     txn = ApplicationCallTxn(
         sender=sender, sp=params, index=app_id,
         on_complete=OnComplete.NoOpOC, app_args=args,
+        boxes=[(0, b"consent:" + encoding.decode_address(sender) + args[1])] if include_box else None,
     )
     signed = txn.sign(private_key)
     return encoding.msgpack_encode(signed)
@@ -103,5 +104,22 @@ def test_consent_transaction_rejects_wrong_app_id():
         submit_patient_signed_consent_transaction(
             algod_client=FakeAlgod(), signed_transaction_base64=blob,
             expected_app_id=78, expected_patient_address=patient_address,
+            expected_hospital_address=hospital_address, expected_operation="revoke",
+        )
+
+
+
+def test_consent_transaction_rejects_missing_box_reference():
+    patient_key, patient_address = account.generate_account()
+    _, hospital_address = account.generate_account()
+    blob = signed_call(
+        patient_key, patient_address, 77,
+        [b"revoke", encoding.decode_address(hospital_address)],
+        include_box=False,
+    )
+    with pytest.raises(ValueError, match="must reference the consent box"):
+        submit_patient_signed_consent_transaction(
+            algod_client=FakeAlgod(), signed_transaction_base64=blob,
+            expected_app_id=77, expected_patient_address=patient_address,
             expected_hospital_address=hospital_address, expected_operation="revoke",
         )
