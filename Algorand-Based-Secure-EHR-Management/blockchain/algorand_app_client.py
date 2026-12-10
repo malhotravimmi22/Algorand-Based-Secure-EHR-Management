@@ -177,6 +177,19 @@ def submit_patient_signed_consent_transaction(
         raise ValueError("Only NoOp consent application calls are accepted.")
     args = txn.app_args or []
     expected_hospital = encoding.decode_address(expected_hospital_address)
+    expected_box = consent_box_name(expected_patient_address, expected_hospital_address)
+    # Algorand box references are required in the signed transaction; without
+    # this exact reference the contract cannot access the intended consent box.
+    box_refs = getattr(txn, "boxes", None) or []
+    has_expected_box = any(
+        (
+            (getattr(ref, "app_index", None) == 0 and getattr(ref, "name", None) == expected_box)
+            or (isinstance(ref, (tuple, list)) and len(ref) == 2 and ref[0] == 0 and ref[1] == expected_box)
+        )
+        for ref in box_refs
+    )
+    if not has_expected_box:
+        raise ValueError("Signed transaction must reference the consent box for this patient and hospital.")
     if expected_operation == "grant":
         if len(args) != 3 or args[0] != b"grant" or args[1] != expected_hospital:
             raise ValueError("Signed transaction does not grant consent to the requested hospital.")
