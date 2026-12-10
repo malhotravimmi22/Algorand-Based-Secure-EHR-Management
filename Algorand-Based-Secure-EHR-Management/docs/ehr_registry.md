@@ -19,6 +19,16 @@ Box name is `b"ehr:" + record_key` (36 bytes). Box value is the 32-byte digest f
 
 Only opaque record references, digests, and CIDs belong in this registry. Do not write patient names, ABHA IDs, diagnoses, clinical content, or personal identifiers on-chain. A CID may still reveal access patterns or metadata and must be handled as sensitive operational metadata. The registry is admin-controlled; protect the creator key, document update authorization, and define record correction/versioning and retention policies.
 
+## Deployment and SDK usage
+
+The registry SDK wrapper is `blockchain/ehr_registry_client.py`. Deploy the separate app on TestNet with:
+
+```bash
+python scripts/deploy_ehr_registry.py
+```
+
+Set the resulting `ALGORAND_EHR_REGISTRY_APP_ID` in the private runtime environment. The SDK exposes `register_or_update(app_id, record_id, digest_hex, cid)` and `verify(app_id, record_id, expected_digest_hex)`. These operations require the registry creator/admin signer for registration and a funded application account for box storage. A successful `verify` call confirms the supplied digest matches the box value; it does not itself retrieve or compare the IPFS object.
+
 ## Integration status and limits
 
 This is a separately deployable research extension. It is not yet called by the Flask upload/retrieval routes and is not the same app as the consent contract. The current secure API therefore continues to use PostgreSQL as the trusted CID/digest metadata store while consent is checked on-chain. Do not claim per-record on-chain anchoring until the registry is deployed, called from the application workflow, and tested on TestNet with synthetic records.
