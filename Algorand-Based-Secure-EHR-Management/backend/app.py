@@ -112,11 +112,15 @@ def wallet_verify():
         )
         if os.getenv("EHR_STORAGE_BACKEND", "memory").lower() != "postgres":
             return jsonify({"error": "Wallet binding requires PostgreSQL mode."}), 503
-        bound = (
-            bind_patient_wallet(actor_id, address)
-            if actor_type == "PATIENT"
-            else bind_hospital_wallet(actor_id, address)
-        )
+        try:
+            bound = (
+                bind_patient_wallet(actor_id, address)
+                if actor_type == "PATIENT"
+                else bind_hospital_wallet(actor_id, address)
+            )
+        except Exception:
+            app.logger.exception("Wallet binding failed or address is already assigned")
+            return jsonify({"error": "Wallet could not be bound; it may already belong to another account."}), 409
         if not bound:
             return jsonify({"error": "Account not found or wallet already bound to another address."}), 409
         return jsonify({
