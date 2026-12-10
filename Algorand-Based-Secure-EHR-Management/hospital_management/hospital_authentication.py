@@ -19,9 +19,10 @@ Login JSON:
         "password": "your-long-password"
     }
 
-This prototype shares the in-memory hospital registry from
-hospital_registration.py. Both modules must run in the same Python process.
-Accounts and sessions disappear when the application restarts.
+This module retrieves accounts from the backend selected by hospital_registration.py.
+Set EHR_STORAGE_BACKEND=postgres for PostgreSQL account persistence; the default
+memory backend is for tests. Session tokens remain in memory and disappear when
+the application restarts.
 
 Security limitations:
 - Registration is self-declared; this module does not verify legal identity,
