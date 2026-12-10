@@ -63,3 +63,19 @@ def test_hospital_registration_is_pending_until_external_verification():
         "password": "Synthetic-Hospital-Passphrase-2026",
     })
     assert login.status_code == 401
+
+
+def test_legacy_ehr_routes_are_disabled():
+    client = app.test_client()
+    upload = client.post("/ehr/upload")
+    verify = client.post("/ehr/verify", json={"cid": "fake", "sha256": "00"})
+    assert upload.status_code == 410
+    assert verify.status_code == 410
+
+
+def test_secure_ehr_routes_require_authenticated_sessions():
+    client = app.test_client()
+    upload = client.post("/ehr/records")
+    retrieve = client.get("/ehr/records/00000000-0000-0000-0000-000000000000")
+    assert upload.status_code == 401
+    assert retrieve.status_code == 401
