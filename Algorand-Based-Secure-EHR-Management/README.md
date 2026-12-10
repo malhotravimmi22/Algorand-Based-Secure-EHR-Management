@@ -94,3 +94,18 @@ The validator-selection file is a reproducible HMAC-based simulation. It is not 
 ## 9. License
 
 See LICENSE.
+## 10. Research-team deployment
+
+To run the local demonstration, follow [docs/deployment.md](docs/deployment.md). In brief: copy `.env.example` to `.env`, replace the placeholder PostgreSQL password, configure an Algorand v3.16.2 endpoint if required, and run `docker compose up --build` from this project directory. The Compose stack starts the API, PostgreSQL 14.9, and IPFS Kubo v0.18.1. An Algorand node is provisioned separately.
+
+## 11. Performance evaluation
+
+`experiments/performance_evaluation.py` reads measured transaction-level CSV data, computes throughput, confirmation latency, success/contract execution efficiency, and storage growth per 10,000 records, and generates four plots. Start with `experiments/benchmark_measurements_template.csv` and see [experiments/README.md](experiments/README.md) for the exact input schema and formulas. The script does not invent results.
+
+## 12. Documentation
+
+- [Architecture and implementation status](docs/architecture.md)
+- [API reference and security limitations](docs/api_reference.md)
+- [Experimental environment and reproducibility](docs/experimental_environment.md)
+- [Deployment and reviewer guide](docs/deployment.md)
+- [PostgreSQL schema status](database/README.md)
