@@ -109,3 +109,4 @@ To run the local demonstration, follow [docs/deployment.md](docs/deployment.md).
 - [Experimental environment and reproducibility](docs/experimental_environment.md)
 - [Deployment and reviewer guide](docs/deployment.md)
 - [PostgreSQL schema status](database/README.md)
+- [Patient consent smart contract interface and security boundaries](docs/consent_contract.md)
