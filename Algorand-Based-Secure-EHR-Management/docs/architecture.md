@@ -31,7 +31,9 @@ flowchart TD
 | Consent | Grant, revoke, and check patient-to-hospital access | PyTeal box contract, patient-signed grant/revoke submission API, and confirmed on-chain check in retrieval path |
 | Encryption | Protect EHR file bytes and data keys | AES-256-GCM per-record DEK; DEK wrapped by runtime KEK |
 | IPFS | Store and retrieve encrypted EHR bytes | Kubo HTTP client; API uploads ciphertext and retrieves it for integrity verification/decryption; node must be provisioned separately |
-| Algorand | Enforce consent through application state | Consent application integration exists; EHR CID/hash are currently stored in PostgreSQL, not anchored by the consent contract |
+| Algorand consent | Enforce patient-to-hospital access | Consent application integrated with grant/revoke/check workflow |
+| Algorand EHR registry | Anchor per-record integrity metadata | Separate multi-record box-based registry contract added; not yet wired into Flask upload/retrieval |
+| PostgreSQL | Persist account references, EHR metadata, wrapped DEKs, and audit events | Secure API routes require PostgreSQL mode and migrations 002/003 |
 | PostgreSQL | Persist account references, EHR metadata, wrapped DEKs, and audit events | Secure API routes require PostgreSQL mode and migration `002_secure_ehr_access.sql` |
 | Validator selection | Evaluate stake-weighted selection concepts | HMAC-based simulation only; not Algorand native VRF and does not modify P-PoS |
 | Performance evaluation | Calculate metrics from measured transaction logs | Scripts consume supplied measurements; results must be collected and reported with environment details |
@@ -47,9 +49,9 @@ flowchart TD
 
 ## Important implementation boundaries
 
-The current consent application enforces patient-to-hospital consent. It does **not** currently anchor each EHR CID or SHA-256 digest on-chain. If the research contribution requires on-chain integrity anchoring, implement a separate, reviewed record-registration/update operation and store only non-identifying references/digests on-chain.
+The separate EHR integrity registry now supports admin-controlled record digest/CID registration and public digest verification using per-record boxes. It is a contract-level research extension only: the Flask upload/retrieval routes do **not** yet call it, and its deployment and TestNet execution remain pending. Store only opaque record keys, digests, and carefully governed CIDs on-chain.
 
-The wallet challenge proves control of a private key, not the real-world identity of a patient or the legal accreditation of a hospital. Hospital verification must be connected to an authoritative institutional workflow before clinical use.
+The wallet challenge proves control of a private key, not the real-world identity of a patient or the legal accreditation of a hospital. Hospital verification evidence fields are introduced by migration 003, but the authoritative institutional review and protected administrative approval workflow must still be implemented before clinical use.
 
 ## Deployment and validation limits
 
