@@ -85,14 +85,12 @@ def approval_program():
         pt.Assert(pt.Len(pt.Txn.application_args[2]) == pt.Int(8)),
         pt.Assert(pt.Btoi(pt.Txn.application_args[2]) > pt.Global.latest_timestamp()),
         pt.Assert(pt.Txn.sender() != pt.Global.zero_address()),
-        pt.Assert(
-            pt.If(
-                pt.App.box_get(box_name).hasValue(),
+        pt.If(pt.App.box_get(box_name).hasValue())
+        .Then(pt.App.box_put(box_name, pt.Txn.application_args[2]))
+        .Else(
+            pt.Seq(
+                pt.Assert(pt.App.box_create(box_name, pt.Int(8))),
                 pt.App.box_put(box_name, pt.Txn.application_args[2]),
-                pt.Seq(
-                    pt.Assert(pt.App.box_create(box_name, pt.Int(8))),
-                    pt.App.box_put(box_name, pt.Txn.application_args[2]),
-                ),
             )
         ),
         pt.Approve(),
