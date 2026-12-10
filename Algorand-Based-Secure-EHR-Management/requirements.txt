@@ -1,0 +1,7 @@
+Flask>=3.0,<4
+cryptography>=42
+requests>=2.31
+python-dotenv>=1.0
+py-algorand-sdk>=2.6
+pyteal>=0.27
+pytest>=8
