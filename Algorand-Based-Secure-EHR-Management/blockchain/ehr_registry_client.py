@@ -37,11 +37,11 @@ class AlgorandEHRRegistryClient:
                  sender_mnemonic: str | None = None):
         address = algod_address or os.environ.get("ALGORAND_ALGOD_ADDRESS")
         token = algod_token if algod_token is not None else os.environ.get("ALGORAND_ALGOD_TOKEN", "")
-        phrase = sender_mnemonic or os.environ.get("ALGORAND_SENDER_MNEMONIC")
+        phrase = sender_mnemonic or os.environ.get("ALGORAND_EHR_REGISTRY_ADMIN_MNEMONIC")
         if not address:
             raise ValueError("Set ALGORAND_ALGOD_ADDRESS to an Algod endpoint.")
         if not phrase:
-            raise ValueError("Set ALGORAND_SENDER_MNEMONIC for a dedicated TestNet signer.")
+            raise ValueError("Set ALGORAND_EHR_REGISTRY_ADMIN_MNEMONIC for the dedicated registry admin signer.")
         self.private_key = mnemonic.to_private_key(phrase)
         self.sender = account.address_from_private_key(self.private_key)
         self.client = algod.AlgodClient(token, address)
