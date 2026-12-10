@@ -10,11 +10,14 @@ flowchart TD
   AUTH --> DB[(PostgreSQL: accounts, EHR metadata, audit)]
   P -->|AES-256-GCM encrypted upload| API
   API --> IPFS[IPFS: ciphertext only]
+  API --> REG[Algorand EHR integrity registry: digest + CID]
+  REG --> API
   API --> DB
   H -->|Authenticated record request| API
   API --> HV[Verified hospital + bound wallets]
   HV --> ALG[Algorand consent application]
   ALG -->|Confirmed consent check| API
+  API -->|Verify digest + CID| REG
   API --> IPFS
   IPFS -->|Ciphertext| API
   API -->|SHA-256 verify, unwrap key, decrypt| H
@@ -32,7 +35,7 @@ flowchart TD
 | Encryption | Protect EHR file bytes and data keys | AES-256-GCM per-record DEK; DEK wrapped by runtime KEK |
 | IPFS | Store and retrieve encrypted EHR bytes | Kubo HTTP client; API uploads ciphertext and retrieves it for integrity verification/decryption; node must be provisioned separately |
 | Algorand consent | Enforce patient-to-hospital access | Consent application integrated with grant/revoke/check workflow |
-| Algorand EHR registry | Anchor per-record integrity metadata | Separate multi-record box-based registry contract added; not yet wired into Flask upload/retrieval |
+| Algorand EHR registry | Anchor and verify per-record digest + CID | Flask upload registers the anchor before database publication; retrieval verifies both fields before IPFS decryption; TestNet validation pending |
 | PostgreSQL | Persist account references, EHR metadata, wrapped DEKs, and audit events | Secure API routes require PostgreSQL mode and migrations 002/003 |
 | PostgreSQL | Persist account references, EHR metadata, wrapped DEKs, and audit events | Secure API routes require PostgreSQL mode and migration `002_secure_ehr_access.sql` |
 | Validator selection | Evaluate stake-weighted selection concepts | HMAC-based simulation only; not Algorand native VRF and does not modify P-PoS |
@@ -49,7 +52,7 @@ flowchart TD
 
 ## Important implementation boundaries
 
-The separate EHR integrity registry now supports admin-controlled record digest/CID registration and public digest verification using per-record boxes. It is a contract-level research extension only: the Flask upload/retrieval routes do **not** yet call it, and its deployment and TestNet execution remain pending. Store only opaque record keys, digests, and carefully governed CIDs on-chain.
+The EHR integrity registry supports admin-controlled digest/CID registration and public exact-pair verification using per-record boxes. Flask upload anchors ciphertext metadata before making a PostgreSQL record available; retrieval checks the registry pair, patient-hospital consent, and IPFS ciphertext hash before decryption. Store only opaque record keys, digests, and carefully governed CIDs on-chain. Live TestNet execution remains pending.
 
 The wallet challenge proves control of a private key, not the real-world identity of a patient or the legal accreditation of a hospital. Hospital verification evidence fields are introduced by migration 003, but the authoritative institutional review and protected administrative approval workflow must still be implemented before clinical use.
 
