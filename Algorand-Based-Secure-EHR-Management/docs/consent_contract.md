@@ -49,3 +49,26 @@ python smart_contracts/patient_consent.py
 ```
 
 The command writes approval and clear-state TEAL source files next to the Python source. Do not commit populated secrets or patient data.
+
+
+## Algorand SDK integration helper
+
+The repository includes `blockchain/algorand_app_client.py`, which wraps the pinned Algorand Python SDK (2.3.0) for explicit application deployment and grant/revoke/check calls. It compiles the PyTeal approval and clear-state programs through the configured Algod compile endpoint, creates an application, submits application-call transactions with the relevant box reference, and returns transaction IDs and confirmation rounds.
+
+The helper performs no network action when imported. Network operations occur only when the research team explicitly calls `deploy`, `grant`, `revoke`, or `check`. The configured signer must be the patient wallet for grant/revoke because the contract uses the transaction sender as the patient identity. A check operation is permissionless at the contract level, but this helper signs it with the configured account.
+
+### TestNet preparation
+
+1. Create a dedicated Algorand TestNet account and fund it with TestNet Algo.
+2. Run an Algod v3.16.2-compatible endpoint, or configure a trusted Algod endpoint.
+3. Set `ALGORAND_ALGOD_ADDRESS`, `ALGORAND_ALGOD_TOKEN`, and `ALGORAND_SENDER_MNEMONIC` in a private runtime environment. Never place the mnemonic in GitHub, source files, issue comments, or screenshots.
+4. Instantiate `AlgorandConsentClient()` and explicitly call `deploy()`. Save the returned application ID and deployment transaction ID in a private experiment log.
+5. Fund the application account for box storage before granting consent. The consent box contributes approximately 34,500 microAlgos to minimum balance per patient/hospital pair, in addition to other app-account requirements and fees.
+6. Call `grant(app_id, hospital_address, expiry_unix_seconds)`, `check(app_id, patient_address, hospital_address)`, and `revoke(app_id, hospital_address)`. Record transaction IDs and confirmation rounds.
+7. Repeat with synthetic wallets and expired consent. Do not use real patient identifiers or clinical data.
+
+### Current verification status
+
+GitHub Actions can compile the PyTeal programs and run offline unit tests for address/box-key construction and environment validation. This is not a TestNet deployment. The repository does not store a live TestNet application ID, mnemonic, or transaction receipt. Report deployment and execution as complete only after the research team performs the explicit TestNet steps and preserves verifiable transaction IDs and confirmation rounds.
+
+The application account's box minimum-balance contribution is funded from the application account. The helper deliberately does not create a funding payment or transfer Algo automatically; fund the application account explicitly and verify its balance before calling `grant`.
