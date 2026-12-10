@@ -11,6 +11,7 @@ services:
       FLASK_HOST: 0.0.0.0
       FLASK_PORT: 5000
       FLASK_DEBUG: "false"
+      EHR_STORAGE_BACKEND: postgres
       IPFS_API_URL: http://ipfs:5001
       DATABASE_URL: postgresql://${POSTGRES_USER:-ehr_app}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ehr_research}
     ports:
