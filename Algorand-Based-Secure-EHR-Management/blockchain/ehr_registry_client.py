@@ -101,13 +101,16 @@ class AlgorandEHRRegistryClient:
         return {**result, "record_key_sha256": key.hex(), "operation": "set"}
 
     def verify(self, app_id: int, record_id: str,
-               expected_digest_hex: str) -> dict[str, Any]:
+               expected_digest_hex: str, expected_cid: str) -> dict[str, Any]:
         if not isinstance(expected_digest_hex, str) or len(expected_digest_hex) != 64:
             raise ValueError("SHA-256 digest must be exactly 64 hexadecimal characters.")
         try:
             digest = bytes.fromhex(expected_digest_hex)
         except ValueError as exc:
             raise ValueError("SHA-256 digest must be hexadecimal.") from exc
+        cid_bytes = expected_cid.encode("utf-8") if isinstance(expected_cid, str) else b""
+        if not 1 <= len(cid_bytes) <= 96:
+            raise ValueError("IPFS CID must encode to 1–96 UTF-8 bytes.")
         key = opaque_record_key(record_id)
-        result = self._call(app_id, [b"verify", key, digest], key)
+        result = self._call(app_id, [b"verify", key, digest, cid_bytes], key)
         return {**result, "record_key_sha256": key.hex(), "operation": "verify"}
