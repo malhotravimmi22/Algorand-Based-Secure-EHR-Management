@@ -29,7 +29,7 @@ Python package pins are in requirements.txt. Docker Engine and external node ver
 1. Patient and hospital identities are represented by application-level accounts. A research prototype account is not proof of a real person's identity or a hospital's accreditation.
 2. EHR file bytes are encrypted with AES-256-GCM before off-chain storage.
 3. Only encrypted file content is uploaded to IPFS. The CID and cryptographic digests are metadata references.
-4. Algorand is intended to anchor integrity metadata and consent events. The existing zero-value self-payment helper is an audit-note demonstration, not a smart-contract invocation.
+4. Algorand consent is enforced through a patient-consent application. A separate box-based EHR integrity registry has been added as a research extension; it is not yet wired into the Flask record workflow.
 5. PyTeal examples target TEAL v8. Contract source must be compiled, tested, reviewed, and deployed separately before it is described as operational.
 6. PostgreSQL is the target persistence layer for account references, EHR metadata, and application audit metadata. Never store plaintext EHR files, passwords, mnemonics, or encryption keys in the database.
 
@@ -87,7 +87,7 @@ Do not label simulated TPS, latency, storage, or contract-efficiency values as m
 
 ## 8. Current implementation limitations
 
-The current codebase includes patient-authenticated EHR upload, wrapped data-key metadata persistence, IPFS ciphertext storage, and a hospital retrieval route that requires a verified hospital session and a successful Algorand consent-check call. The legacy unauthenticated `/ehr/upload` and `/ehr/verify` routes now return HTTP 410. Stage 6 requires the PostgreSQL migration in `database/migrations/002_secure_ehr_access.sql`, verified wallet bindings for both parties, a deployed consent application, and runtime secrets. The API intentionally denies retrieval when these prerequisites are absent. See [Stage 6 secure EHR access](docs/stage6_secure_access.md).
+The current codebase includes patient-authenticated EHR upload, wrapped data-key metadata persistence, IPFS ciphertext storage, and a hospital retrieval route that requires a verified hospital session and a successful Algorand consent-check call. The legacy unauthenticated `/ehr/upload` and `/ehr/verify` routes now return HTTP 410. Stage 6 requires PostgreSQL migrations 002 and 003, verified wallet bindings for both parties, a deployed consent application, and runtime secrets. Hospital accreditation still requires an external trusted review. The API intentionally denies retrieval when these prerequisites are absent. See [Stage 6 secure EHR access](docs/stage6_secure_access.md).
 
 The Algorand consent SDK helper can explicitly deploy and call the PyTeal application when a researcher supplies a dedicated TestNet signer and Algod endpoint. No live deployment is performed by CI or by importing the module. The validator-selection file is a reproducible HMAC-based simulation. It is not Algorand's native cryptographic VRF, does not modify Algorand P-PoS, and must be described as a simulation in publications.
 
@@ -110,6 +110,8 @@ To run the local demonstration, follow [docs/deployment.md](docs/deployment.md).
 - [Deployment and reviewer guide](docs/deployment.md)
 - [PostgreSQL schema status](database/README.md)
 - [Patient consent smart contract interface and SDK helper](docs/consent_contract.md)
+- [Multi-record EHR integrity registry extension](docs/ehr_registry.md)
+- [Hospital institutional verification workflow](docs/hospital_verification.md)
 - [Researcher-operated Algorand TestNet deployment guide](docs/testnet_deployment.md)
 - [Encrypted EHR/IPFS storage pipeline and security boundaries](docs/ehr_storage_pipeline.md)
 - [Stage 6 secure EHR access, wallet prerequisites, and API flow](docs/stage6_secure_access.md)
