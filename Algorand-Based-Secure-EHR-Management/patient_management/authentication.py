@@ -28,7 +28,7 @@ from typing import Any, Dict, Optional
 
 from flask import Blueprint, jsonify, request
 
-# Reuse the same in-memory account store created by registration.py.
+# Reuse the account lookup abstraction created by registration.py.
 try:
     from .registration import get_patient_account_by_email
 except ImportError:  # Allows running files from the same directory in a demo.
