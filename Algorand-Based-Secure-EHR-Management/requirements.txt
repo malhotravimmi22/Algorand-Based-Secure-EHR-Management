@@ -1,7 +1,14 @@
-Flask>=3.0,<4
-cryptography>=42
-requests>=2.31
-python-dotenv>=1.0
-py-algorand-sdk>=2.6
-pyteal>=0.27
-pytest>=8
+# Pinned research environment for Python 3.10 on Ubuntu 22.04.2 LTS.
+# Blockchain and smart-contract versions are fixed to the study configuration.
+Flask==2.3.2
+Werkzeug==2.3.8
+py-algorand-sdk==2.3.0
+pyteal==0.23.0
+cryptography==41.0.7
+requests==2.31.0
+python-dotenv==1.0.0
+psycopg2-binary==2.9.9
+numpy==1.26.4
+pandas==2.1.4
+matplotlib==3.8.2
+pytest==7.4.4
