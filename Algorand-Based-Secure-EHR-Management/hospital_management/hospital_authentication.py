@@ -44,9 +44,9 @@ from typing import Any, Dict, Optional
 from flask import Blueprint, jsonify, request
 
 try:
-    from .hospital_registration import _EMAIL_INDEX, _HOSPITALS
+    from .hospital_registration import get_hospital_account_by_email
 except ImportError:
-    from hospital_registration import _EMAIL_INDEX, _HOSPITALS
+    from hospital_registration import get_hospital_account_by_email
 
 
 hospital_auth_bp = Blueprint(
@@ -88,15 +88,10 @@ def authenticate_hospital(email: str, password: str) -> Optional[Dict[str, str]]
     access. The current registration prototype sets this status to "pending";
     a separate, trusted verification process must approve a hospital.
     """
-    normalized_email = (email or "").strip().lower()
-    hospital_id = _EMAIL_INDEX.get(normalized_email)
-
-    if not hospital_id:
-        return None
-
-    hospital = _HOSPITALS.get(hospital_id)
+    hospital = get_hospital_account_by_email(email)
     if not hospital:
         return None
+    hospital_id = hospital["hospital_id"]
 
     if not _verify_password(
         password,
