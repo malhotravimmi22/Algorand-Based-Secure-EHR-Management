@@ -126,3 +126,91 @@ def set_hospital_verification_status(hospital_id: str, status: str) -> bool:
                 (status, hospital_id),
             )
             return cursor.rowcount == 1
+
+
+def bind_patient_wallet(patient_id: str, address: str) -> bool:
+    """Bind a verified patient's public Algorand address; caller verifies ownership."""
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE patients SET algorand_address = %s WHERE patient_id = %s",
+                (address, patient_id),
+            )
+            return cursor.rowcount == 1
+
+
+def bind_hospital_wallet(hospital_id: str, address: str) -> bool:
+    """Bind a verified hospital's public Algorand address; caller verifies ownership."""
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE hospitals SET algorand_address = %s WHERE hospital_id = %s",
+                (address, hospital_id),
+            )
+            return cursor.rowcount == 1
+
+
+def get_patient_wallet(patient_id: str) -> Optional[str]:
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT algorand_address FROM patients WHERE patient_id = %s", (patient_id,))
+            row = cursor.fetchone()
+    return row[0] if row else None
+
+
+def get_hospital_wallet(hospital_id: str) -> Optional[str]:
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT algorand_address FROM hospitals WHERE hospital_id = %s", (hospital_id,))
+            row = cursor.fetchone()
+    return row[0] if row else None
+
+
+def create_ehr_record(*, record_id: str, patient_id: str, cid: str,
+                      ciphertext_sha256: str, plaintext_sha256: str,
+                      wrapped_data_key_base64: str, original_filename: str) -> None:
+    """Persist encrypted-object metadata and wrapped key; never plaintext/key material."""
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO ehr_records
+                   (record_id, patient_id, ipfs_cid, ciphertext_sha256,
+                    plaintext_sha256, encryption_algorithm, wrapped_data_key_base64,
+                    original_filename)
+                   VALUES (%s, %s, %s, %s, %s, 'AES-256-GCM', %s, %s)""",
+                (record_id, patient_id, cid, ciphertext_sha256, plaintext_sha256,
+                 wrapped_data_key_base64, original_filename),
+            )
+
+
+def get_ehr_record(record_id: str) -> Optional[dict[str, Any]]:
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """SELECT record_id::text, patient_id, ipfs_cid, ciphertext_sha256,
+                          plaintext_sha256, wrapped_data_key_base64, original_filename
+                   FROM ehr_records WHERE record_id = %s AND storage_status = 'active'""",
+                (record_id,),
+            )
+            row = cursor.fetchone()
+    if row is None:
+        return None
+    return {
+        "record_id": row[0], "patient_id": row[1], "cid": row[2],
+        "ciphertext_sha256": row[3].strip(), "plaintext_sha256": row[4].strip() if row[4] else None,
+        "wrapped_data_key_base64": row[5], "original_filename": row[6],
+    }
+
+
+def add_audit_event(*, actor_type: str, actor_id: str, event_type: str,
+                    resource_reference: str, outcome: str,
+                    algorand_txid: Optional[str] = None) -> None:
+    """Append a minimal audit event without storing clinical payloads or tokens."""
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO audit_events
+                   (actor_type, actor_id, event_type, resource_reference, outcome, algorand_txid)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                (actor_type, actor_id, event_type, resource_reference, outcome, algorand_txid),
+            )
