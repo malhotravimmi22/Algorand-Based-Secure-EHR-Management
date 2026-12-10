@@ -22,15 +22,15 @@ def test_opaque_record_key_rejects_non_uuid():
 
 def test_registry_client_requires_endpoint_and_signer(monkeypatch):
     monkeypatch.delenv("ALGORAND_ALGOD_ADDRESS", raising=False)
-    monkeypatch.delenv("ALGORAND_SENDER_MNEMONIC", raising=False)
+    monkeypatch.delenv("ALGORAND_EHR_REGISTRY_ADMIN_MNEMONIC", raising=False)
     with pytest.raises(ValueError, match="ALGORAND_ALGOD_ADDRESS"):
         AlgorandEHRRegistryClient()
 
 
 def test_registry_client_requires_signer(monkeypatch):
     monkeypatch.setenv("ALGORAND_ALGOD_ADDRESS", "http://localhost:4001")
-    monkeypatch.delenv("ALGORAND_SENDER_MNEMONIC", raising=False)
-    with pytest.raises(ValueError, match="ALGORAND_SENDER_MNEMONIC"):
+    monkeypatch.delenv("ALGORAND_EHR_REGISTRY_ADMIN_MNEMONIC", raising=False)
+    with pytest.raises(ValueError, match="ALGORAND_EHR_REGISTRY_ADMIN_MNEMONIC"):
         AlgorandEHRRegistryClient()
 
 
