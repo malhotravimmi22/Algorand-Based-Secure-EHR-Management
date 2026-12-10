@@ -1,0 +1,65 @@
+"""API tests use synthetic data only and do not contact external services."""
+from backend.app import app
+
+
+def test_health_endpoint_is_liveness_only():
+    response = app.test_client().get("/health")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["status"] == "ok"
+    assert payload["external_services_checked"] is False
+
+
+def test_patient_registration_login_and_session():
+    client = app.test_client()
+    email = "patient-test-2026@example.invalid"
+    password = "Synthetic-Research-Passphrase-2026"
+
+    registered = client.post("/patients/register", json={
+        "email": email,
+        "password": password,
+        "display_name": "Synthetic Test Patient",
+    })
+    assert registered.status_code == 201
+    patient_id = registered.get_json()["patient"]["patient_id"]
+
+    logged_in = client.post("/patients/login", json={
+        "email": email,
+        "password": password,
+    })
+    assert logged_in.status_code == 200
+    token = logged_in.get_json()["authentication"]["access_token"]
+
+    session = client.get("/patients/session", headers={
+        "Authorization": f"Bearer {token}",
+    })
+    assert session.status_code == 200
+    assert session.get_json()["patient_id"] == patient_id
+
+    logged_out = client.post("/patients/logout", headers={
+        "Authorization": f"Bearer {token}",
+    })
+    assert logged_out.status_code == 200
+
+    expired = client.get("/patients/session", headers={
+        "Authorization": f"Bearer {token}",
+    })
+    assert expired.status_code == 401
+
+
+def test_hospital_registration_is_pending_until_external_verification():
+    client = app.test_client()
+    registered = client.post("/hospitals/register", json={
+        "hospital_name": "Synthetic Research Hospital",
+        "registration_number": "SYNTH-HOSP-TEST-2026",
+        "email": "hospital-test-2026@example.invalid",
+        "password": "Synthetic-Hospital-Passphrase-2026",
+    })
+    assert registered.status_code == 201
+    assert registered.get_json()["hospital"]["verification_status"] == "pending"
+
+    login = client.post("/hospitals/login", json={
+        "email": "hospital-test-2026@example.invalid",
+        "password": "Synthetic-Hospital-Passphrase-2026",
+    })
+    assert login.status_code == 401
