@@ -89,3 +89,13 @@ def test_wallet_binding_requires_an_authenticated_account():
     })
     assert challenge.status_code == 401
     assert verify.status_code == 401
+
+
+def test_patient_consent_submission_requires_patient_session():
+    client = app.test_client()
+    response = client.post("/consent/transactions", json={
+        "operation": "grant",
+        "hospital_id": "HOSP-TEST-001",
+        "signed_transaction_base64": "ZmFrZQ==",
+    })
+    assert response.status_code == 401
