@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+venv
+__pycache__
+.pytest_cache
+.env
+.env.*
+!.env.example
+data
+datasets
+results
+reports
+*.csv
+*.db
+*.sqlite

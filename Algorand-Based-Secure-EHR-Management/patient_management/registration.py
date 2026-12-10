@@ -23,7 +23,7 @@ This file provides:
 2. A CSV loader that maps the exact observed dataset columns into
    pseudonymous research records, retaining source feature names and values.
 
-The in-memory account store is demonstration-only. Use a secure database,
+Account persistence can use PostgreSQL when EHR_STORAGE_BACKEND=postgres; the default memory backend is for tests. Session tokens remain process-local. Use a secure database,
 identity verification, authentication/session controls, authorization,
 audit logging, and a reviewed privacy/security design before deployment.
 """
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import os
 import secrets
 import uuid
 from pathlib import Path
@@ -41,9 +42,19 @@ from flask import Blueprint, jsonify, request
 
 patient_bp = Blueprint("patient_management", __name__, url_prefix="/patients")
 
-# Demonstration-only account storage. Data is lost when the process restarts.
+# In-memory fallback for tests; PostgreSQL is selected with EHR_STORAGE_BACKEND=postgres.
 _PATIENT_ACCOUNTS: Dict[str, Dict[str, Any]] = {}
 _EMAIL_INDEX: Dict[str, str] = {}
+
+def get_patient_account_by_email(email: str) -> Optional[Dict[str, Any]]:
+    """Fetch private account fields from the selected backend for authentication."""
+    normalized_email = (email or "").strip().lower()
+    if os.getenv("EHR_STORAGE_BACKEND", "memory").lower() == "postgres":
+        from database.repositories import get_patient_by_email
+        return get_patient_by_email(normalized_email)
+    patient_id = _EMAIL_INDEX.get(normalized_email)
+    return _PATIENT_ACCOUNTS.get(patient_id) if patient_id else None
+
 
 # Exact fields observed in the uploaded heg_sample_data.csv.
 # The full row is preserved in "features"; no medical meaning is inferred here.
@@ -150,18 +161,32 @@ def register_patient_account(
     normalized_email = (email or "").strip().lower()
     if not normalized_email or "@" not in normalized_email:
         raise ValueError("A valid email address is required.")
-    if normalized_email in _EMAIL_INDEX:
+    use_postgres = os.getenv("EHR_STORAGE_BACKEND", "memory").lower() == "postgres"
+    if not use_postgres and normalized_email in _EMAIL_INDEX:
         raise ValueError("An account with this email already exists.")
 
     patient_id = "PAT-" + uuid.uuid4().hex[:12].upper()
+    credentials = _password_fields(password)
     account = {
         "patient_id": patient_id,
         "email": normalized_email,
         "display_name": (display_name or "").strip() or None,
-        **_password_fields(password),
+        **credentials,
         "consent_status": "not_granted",
         "account_source": "manual_registration",
     }
+
+    if use_postgres:
+        from database.repositories import create_patient_record
+        return create_patient_record(
+            patient_id=patient_id,
+            email=normalized_email,
+            display_name=account["display_name"],
+            password_salt=credentials["password_salt"],
+            password_hash=credentials["password_hash"],
+            consent_status="not_granted",
+        )
+
     _PATIENT_ACCOUNTS[patient_id] = account
     _EMAIL_INDEX[normalized_email] = patient_id
 

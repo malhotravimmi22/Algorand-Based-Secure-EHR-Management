@@ -19,9 +19,10 @@ Login JSON:
         "password": "your-long-password"
     }
 
-This prototype shares the in-memory hospital registry from
-hospital_registration.py. Both modules must run in the same Python process.
-Accounts and sessions disappear when the application restarts.
+This module retrieves accounts from the backend selected by hospital_registration.py.
+Set EHR_STORAGE_BACKEND=postgres for PostgreSQL account persistence; the default
+memory backend is for tests. Session tokens remain in memory and disappear when
+the application restarts.
 
 Security limitations:
 - Registration is self-declared; this module does not verify legal identity,
@@ -44,9 +45,9 @@ from typing import Any, Dict, Optional
 from flask import Blueprint, jsonify, request
 
 try:
-    from .hospital_registration import _EMAIL_INDEX, _HOSPITALS
+    from .hospital_registration import get_hospital_account_by_email
 except ImportError:
-    from hospital_registration import _EMAIL_INDEX, _HOSPITALS
+    from hospital_registration import get_hospital_account_by_email
 
 
 hospital_auth_bp = Blueprint(
@@ -88,15 +89,10 @@ def authenticate_hospital(email: str, password: str) -> Optional[Dict[str, str]]
     access. The current registration prototype sets this status to "pending";
     a separate, trusted verification process must approve a hospital.
     """
-    normalized_email = (email or "").strip().lower()
-    hospital_id = _EMAIL_INDEX.get(normalized_email)
-
-    if not hospital_id:
-        return None
-
-    hospital = _HOSPITALS.get(hospital_id)
+    hospital = get_hospital_account_by_email(email)
     if not hospital:
         return None
+    hospital_id = hospital["hospital_id"]
 
     if not _verify_password(
         password,

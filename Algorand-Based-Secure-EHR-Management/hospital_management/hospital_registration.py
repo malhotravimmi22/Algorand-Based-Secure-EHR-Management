@@ -25,6 +25,7 @@ Research/demo limitations:
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
 import uuid
 from typing import Any, Dict
@@ -33,7 +34,7 @@ from flask import Blueprint, jsonify, request
 
 hospital_bp = Blueprint("hospital_management", __name__, url_prefix="/hospitals")
 
-# Demonstration-only in-memory storage.
+# Demonstration-only fallback store; Docker Compose selects PostgreSQL.
 _HOSPITALS: Dict[str, Dict[str, Any]] = {}
 _EMAIL_INDEX: Dict[str, str] = {}
 _REGISTRATION_INDEX: Dict[str, str] = {}
@@ -76,20 +77,36 @@ def register_hospital_record(
         )
     if "@" not in normalized_email:
         raise ValueError("A valid email address is required.")
-    if normalized_email in _EMAIL_INDEX:
-        raise ValueError("A hospital account with this email already exists.")
-    if reg_no in _REGISTRATION_INDEX:
-        raise ValueError("This hospital registration number is already registered.")
+    use_postgres = os.getenv("EHR_STORAGE_BACKEND", "memory").lower() == "postgres"
+    if not use_postgres:
+        if normalized_email in _EMAIL_INDEX:
+            raise ValueError("A hospital account with this email already exists.")
+        if reg_no in _REGISTRATION_INDEX:
+            raise ValueError("This hospital registration number is already registered.")
 
     hospital_id = "HOSP-" + uuid.uuid4().hex[:12].upper()
     credentials = _hash_password(password)
+    address_value = (address or "").strip()
+
+    if use_postgres:
+        from database.repositories import create_hospital_record
+        return create_hospital_record(
+            hospital_id=hospital_id,
+            hospital_name=name,
+            registration_number=reg_no,
+            email=normalized_email,
+            address=address_value,
+            password_salt=credentials["password_salt"],
+            password_hash=credentials["password_hash"],
+            verification_status="pending",
+        )
 
     record = {
         "hospital_id": hospital_id,
         "hospital_name": name,
         "registration_number": reg_no,
         "email": normalized_email,
-        "address": (address or "").strip(),
+        "address": address_value,
         **credentials,
         "verification_status": "pending",
         "account_status": "active_demo",
@@ -135,9 +152,23 @@ def register_hospital():
         return jsonify({"error": str(exc)}), 400
 
 
+def get_hospital_account_by_email(email: str) -> Dict[str, Any] | None:
+    """Fetch private hospital account fields for authentication."""
+    normalized_email = (email or "").strip().lower()
+    if os.getenv("EHR_STORAGE_BACKEND", "memory").lower() == "postgres":
+        from database.repositories import get_hospital_by_email
+        return get_hospital_by_email(normalized_email)
+    hospital_id = _EMAIL_INDEX.get(normalized_email)
+    return _HOSPITALS.get(hospital_id) if hospital_id else None
+
+
 def get_hospital_record(hospital_id: str) -> Dict[str, Any] | None:
     """Return public hospital account details without password material."""
-    record = _HOSPITALS.get(hospital_id)
+    if os.getenv("EHR_STORAGE_BACKEND", "memory").lower() == "postgres":
+        from database.repositories import get_hospital_by_id
+        record = get_hospital_by_id(hospital_id)
+    else:
+        record = _HOSPITALS.get(hospital_id)
     if record is None:
         return None
 

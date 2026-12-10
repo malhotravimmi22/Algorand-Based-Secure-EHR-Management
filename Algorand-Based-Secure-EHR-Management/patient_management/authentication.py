@@ -15,11 +15,7 @@ Endpoints:
 Request JSON for login:
     {"email": "patient@example.com", "password": "your-password"}
 
-This prototype shares the in-memory account registry used by registration.py.
-Both modules must run in the same Python process. Accounts and sessions are
-lost when the application restarts. Use a persistent database, HTTPS, secure
-session management, rate limiting, audit logging, and identity verification
-before any real deployment. Do not use this prototype for real patient data.
+This module retrieves accounts from the same backend selected by registration.py. Set EHR_STORAGE_BACKEND=postgres for PostgreSQL account persistence; the default memory backend is for tests. Session tokens remain in process memory and are lost when the application restarts. Use HTTPS, persistent session management, rate limiting, audit logging, and identity verification before any real deployment. Do not use this prototype for real patient data.
 """
 
 from __future__ import annotations
@@ -32,11 +28,11 @@ from typing import Any, Dict, Optional
 
 from flask import Blueprint, jsonify, request
 
-# Reuse the same in-memory account store created by registration.py.
+# Reuse the account lookup abstraction created by registration.py.
 try:
-    from .registration import _EMAIL_INDEX, _PATIENT_ACCOUNTS
+    from .registration import get_patient_account_by_email
 except ImportError:  # Allows running files from the same directory in a demo.
-    from registration import _EMAIL_INDEX, _PATIENT_ACCOUNTS
+    from registration import get_patient_account_by_email
 
 
 auth_bp = Blueprint("patient_authentication", __name__, url_prefix="/patients")
@@ -74,15 +70,10 @@ def authenticate_patient(email: str, password: str) -> Optional[Dict[str, str]]:
 
     Returns a token and patient ID on success; returns None on failure.
     """
-    normalized_email = (email or "").strip().lower()
-    patient_id = _EMAIL_INDEX.get(normalized_email)
-
-    if not patient_id:
-        return None
-
-    account = _PATIENT_ACCOUNTS.get(patient_id)
+    account = get_patient_account_by_email(email)
     if not account:
         return None
+    patient_id = account["patient_id"]
 
     if not _verify_password(
         password,
