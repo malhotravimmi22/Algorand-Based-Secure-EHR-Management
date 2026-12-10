@@ -62,7 +62,7 @@ def verify_wallet_challenge(
         signature = base64.b64decode(signature_base64, validate=True)
         public_key = encoding.decode_address(challenge["address"])
         Ed25519PublicKey.from_public_bytes(public_key).verify(
-            signature, challenge["message"]
+            signature, b"MX" + challenge["message"]
         )
     except (ValueError, InvalidSignature, Exception) as exc:
         raise ValueError("Wallet signature verification failed.") from exc
