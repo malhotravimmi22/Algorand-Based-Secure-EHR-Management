@@ -15,11 +15,7 @@ Endpoints:
 Request JSON for login:
     {"email": "patient@example.com", "password": "your-password"}
 
-This prototype shares the in-memory account registry used by registration.py.
-Both modules must run in the same Python process. Accounts and sessions are
-lost when the application restarts. Use a persistent database, HTTPS, secure
-session management, rate limiting, audit logging, and identity verification
-before any real deployment. Do not use this prototype for real patient data.
+This module retrieves accounts from the same backend selected by registration.py. Set EHR_STORAGE_BACKEND=postgres for PostgreSQL account persistence; the default memory backend is for tests. Session tokens remain in process memory and are lost when the application restarts. Use HTTPS, persistent session management, rate limiting, audit logging, and identity verification before any real deployment. Do not use this prototype for real patient data.
 """
 
 from __future__ import annotations
