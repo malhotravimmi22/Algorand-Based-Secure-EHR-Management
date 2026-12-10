@@ -119,3 +119,7 @@ To run the local demonstration, follow [docs/deployment.md](docs/deployment.md).
 - [Researcher-operated Algorand TestNet deployment guide](docs/testnet_deployment.md)
 - [Encrypted EHR/IPFS storage pipeline and security boundaries](docs/ehr_storage_pipeline.md)
 - [Stage 6 secure EHR access, wallet prerequisites, and API flow](docs/stage6_secure_access.md)
+
+## 13. Data privacy and safe research use
+
+Follow the [data privacy and safe research-use policy](docs/data_privacy.md). Keep the original clinical dataset, final Excel workbook, and private Python graph-generation code outside this public repository. Use independently generated synthetic records for public TestNet demonstrations. Publish only approved aggregate, non-sensitive results, and never commit credentials or patient-level data.
