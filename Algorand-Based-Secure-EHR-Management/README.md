@@ -110,3 +110,4 @@ To run the local demonstration, follow [docs/deployment.md](docs/deployment.md).
 - [Deployment and reviewer guide](docs/deployment.md)
 - [PostgreSQL schema status](database/README.md)
 - [Patient consent smart contract interface, SDK helper, and TestNet procedure](docs/consent_contract.md)
+- [Encrypted EHR/IPFS storage pipeline and security boundaries](docs/ehr_storage_pipeline.md)
