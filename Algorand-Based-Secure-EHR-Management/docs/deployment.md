@@ -32,7 +32,7 @@ docker compose up --build
 
 The Compose file starts the Flask demonstration API, PostgreSQL 14.9, and IPFS Kubo 0.18.1. The API is bound to localhost. The PostgreSQL schema is initialized on first creation of its volume.
 
-**Current integration limitation:** the account modules are still in-memory and do not yet use the PostgreSQL schema/connection helper. The API does not yet submit PyTeal application calls or enforce on-chain consent. Starting containers does not remove these limitations.
+**Current integration limitation:** Docker Compose selects PostgreSQL for patient/hospital account persistence. Session tokens remain in memory. EHR metadata, consent events, and audit events are not yet written through the database schema. The API does not yet submit PyTeal application calls or enforce on-chain consent. Starting containers does not remove these limitations.
 
 ## Algorand node
 
