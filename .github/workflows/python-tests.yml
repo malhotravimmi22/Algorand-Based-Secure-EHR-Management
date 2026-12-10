@@ -46,7 +46,9 @@ jobs:
         working-directory: source/Algorand-Based-Secure-EHR-Management
         env:
           PGPASSWORD: ehr_ci_password
-        run: psql -h localhost -U ehr_app -d ehr_research -v ON_ERROR_STOP=1 -f database/schema.sql
+        run: |
+          psql -h localhost -U ehr_app -d ehr_research -v ON_ERROR_STOP=1 -f database/schema.sql
+          psql -h localhost -U ehr_app -d ehr_research -v ON_ERROR_STOP=1 -f database/migrations/002_secure_ehr_access.sql
       - name: Compile Python sources
         working-directory: source/Algorand-Based-Secure-EHR-Management
         run: python -m compileall -q .
