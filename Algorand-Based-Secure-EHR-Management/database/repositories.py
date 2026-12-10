@@ -133,8 +133,8 @@ def bind_patient_wallet(patient_id: str, address: str) -> bool:
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                "UPDATE patients SET algorand_address = %s WHERE patient_id = %s",
-                (address, patient_id),
+                "UPDATE patients SET algorand_address = %s WHERE patient_id = %s AND (algorand_address IS NULL OR algorand_address = %s)",
+                (address, patient_id, address),
             )
             return cursor.rowcount == 1
 
@@ -144,8 +144,8 @@ def bind_hospital_wallet(hospital_id: str, address: str) -> bool:
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                "UPDATE hospitals SET algorand_address = %s WHERE hospital_id = %s",
-                (address, hospital_id),
+                "UPDATE hospitals SET algorand_address = %s WHERE hospital_id = %s AND (algorand_address IS NULL OR algorand_address = %s)",
+                (address, hospital_id, address),
             )
             return cursor.rowcount == 1
 
