@@ -34,9 +34,9 @@ from flask import Blueprint, jsonify, request
 
 # Reuse the same in-memory account store created by registration.py.
 try:
-    from .registration import _EMAIL_INDEX, _PATIENT_ACCOUNTS
+    from .registration import get_patient_account_by_email
 except ImportError:  # Allows running files from the same directory in a demo.
-    from registration import _EMAIL_INDEX, _PATIENT_ACCOUNTS
+    from registration import get_patient_account_by_email
 
 
 auth_bp = Blueprint("patient_authentication", __name__, url_prefix="/patients")
@@ -74,15 +74,10 @@ def authenticate_patient(email: str, password: str) -> Optional[Dict[str, str]]:
 
     Returns a token and patient ID on success; returns None on failure.
     """
-    normalized_email = (email or "").strip().lower()
-    patient_id = _EMAIL_INDEX.get(normalized_email)
-
-    if not patient_id:
-        return None
-
-    account = _PATIENT_ACCOUNTS.get(patient_id)
+    account = get_patient_account_by_email(email)
     if not account:
         return None
+    patient_id = account["patient_id"]
 
     if not _verify_password(
         password,
