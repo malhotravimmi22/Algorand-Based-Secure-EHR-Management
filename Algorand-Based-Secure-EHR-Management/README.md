@@ -1,114 +1,96 @@
 # Algorand-Based Secure EHR Management
 
-A research prototype for consent-aware Electronic Health Record (EHR) management using:
-- Algorand TestNet for integrity anchoring and transaction audit trails
-- PyTeal smart-contract starter
-- AES-256-GCM encryption for EHR files
-- SHA-256 content integrity verification
-- IPFS for encrypted off-chain file storage
-- Flask REST API
-- A separate VRF-style validator-selection **simulation** for research experiments
+A research and demonstration repository for consent-aware Electronic Health Record (EHR) management using Algorand and encrypted off-chain storage.
 
-> **Research prototype only.** Do not use real patient data or deploy for clinical use. This repository is not a certified EHR, medical device, or production security system. Obtain ethics, privacy, and security review before any real-world use.
+**Repository purpose:** source code and documentation for academic review. Reviewers can inspect the architecture, source files, smart-contract examples, experiment scripts, tests, and configuration directly on GitHub. Running the system requires the documented research environment and external services; no local installation is required merely to review the repository.
 
-## Architecture
+> **Research prototype only.** This is not a certified EHR, clinical system, medical device, or production security product. Do not use real patient data. All examples and tests must use synthetic data. Obtain institutional ethics, privacy, security, and legal review before any real-world use.
 
-1. The client submits an EHR file to the Flask API.
-2. The backend encrypts the file using AES-256-GCM.
-3. The encrypted bytes are uploaded to IPFS; the returned CID identifies the object.
-4. SHA-256 is calculated over the encrypted bytes.
-5. The CID and digest can be anchored on Algorand TestNet.
-6. The original encryption key is returned once to the client in this demonstration. A real system must use a managed key service / patient-controlled key exchange and must never store keys alongside records.
+## 1. Fixed experimental environment
 
-Only encrypted content is stored off-chain. Do not put patient names, ABHA identifiers, diagnoses, or other personal data in public blockchain transactions.
+The repository targets the following environment. Dependency versions must not be silently upgraded because doing so can change behavior and undermine reproducibility.
 
-## Repository structure
+| Component | Required version / specification |
+|---|---|
+| Operating system | Ubuntu 22.04.2 LTS |
+| Blockchain platform and node | Algorand v3.16.2 |
+| Python SDK | py-algorand-sdk 2.3.0 |
+| Smart-contract language / AVM target | TEAL v8 |
+| Smart-contract development framework | PyTeal 0.23.0 |
+| Off-chain storage | IPFS Kubo v0.18.1 |
+| Database | PostgreSQL 14.9 |
+| Containerization | Docker Engine 24.0.6 |
+| Hardware reference | Intel Xeon 8-Core CPU |
+
+Python package pins are in requirements.txt. Docker Engine and external node versions are infrastructure components and are documented separately from Python packages.
+
+## 2. Research architecture
+
+1. Patient and hospital identities are represented by application-level accounts. A research prototype account is not proof of a real person's identity or a hospital's accreditation.
+2. EHR file bytes are encrypted with AES-256-GCM before off-chain storage.
+3. Only encrypted file content is uploaded to IPFS. The CID and cryptographic digests are metadata references.
+4. Algorand is intended to anchor integrity metadata and consent events. The existing zero-value self-payment helper is an audit-note demonstration, not a smart-contract invocation.
+5. PyTeal examples target TEAL v8. Contract source must be compiled, tested, reviewed, and deployed separately before it is described as operational.
+6. PostgreSQL is the target persistence layer for account references, EHR metadata, and application audit metadata. Never store plaintext EHR files, passwords, mnemonics, or encryption keys in the database.
+
+## 3. Repository map
 
 ```text
-blockchain/       Algorand TestNet connection and anchoring helper
-smart_contracts/  PyTeal application starter
-encryption/       AES-GCM and SHA-256 utilities
-ipfs/             IPFS HTTP API helper
-backend/          Flask REST API
-experiments/      VRF-style selection simulation
-tests/            Basic utility tests
-.env.example      Environment configuration template
-requirements.txt  Python dependencies
+Algorand-Based-Secure-EHR-Management/
+├── backend/             Flask API demonstration
+├── blockchain/          Algorand client and validator simulation
+├── database/            PostgreSQL schema and database helpers
+├── encryption/          AES-GCM and SHA-256 utilities
+├── experiments/         Reproducible research simulations and benchmarks
+├── hospital_management/ Hospital account demonstration
+├── ipfs/                IPFS client and encrypted EHR storage
+├── patient_management/  Patient account and research CSV import
+├── smart_contracts/     PyTeal / TEAL v8 examples
+├── tests/               Automated tests using synthetic data
+├── docs/                Architecture and experimental documentation
+├── Dockerfile
+├── docker-compose.yml
+├── .env.example
+└── requirements.txt
 ```
 
-## Requirements
+Some folders and components are being progressively integrated. A file's presence does not by itself mean its workflow is deployed or production-ready. See the status and limitations in the documentation.
 
-- Python 3.10+
-- An Algorand node endpoint and token (TestNet recommended)
-- IPFS Kubo node with its HTTP API enabled (local/private network recommended)
+## 4. Dataset handling and patient privacy
 
-## Setup
+The referenced Brazilian cancer-center Kaggle dataset (heg_sample_data.csv) is treated as a research dataset, not as a verified patient registry. The CSV does not provide account credentials. Its rows must not be converted into authenticated patient accounts or published as patient-level GitHub data.
 
-```bash
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Linux/macOS:
-source .venv/bin/activate
+Download the dataset separately from Kaggle under its applicable terms. Keep the CSV outside the public repository. Use pseudonymous row references only in controlled experiments, and consult the dataset's data dictionary and preprocessing documentation before interpreting feature values clinically.
 
-pip install -r requirements.txt
-```
+## 5. Security boundaries
 
-Copy `.env.example` to `.env` and configure the endpoints. Never commit `.env`, mnemonics, API tokens, encryption keys, or patient files.
+- Use AES-256-GCM for authenticated encryption of file bytes.
+- Use SHA-256 for integrity digests; a digest is not encryption or access control.
+- Keep encryption keys and Algorand mnemonics outside Git and outside IPFS.
+- Do not place names, ABHA identifiers, diagnoses, or other personal data in public Algorand transactions.
+- IPFS CIDs can be public and content may be cached or pinned by other nodes. Encryption does not conceal metadata.
+- Demonstration in-memory registration/session stores are not persistent and are not production authentication.
+- Consent smart-contract examples do not establish legal consent, identity, or hospital accreditation.
+- Never commit .env, keys, tokens, patient records, generated datasets, or private credentials.
 
-Run the API:
+## 6. Reviewer-friendly inspection
 
-```bash
-python -m backend.app
-```
+No installation is needed to review the source code. Browse the folders and read the Markdown documentation on GitHub. The project does not claim that reviewers can execute the live Algorand/IPFS/PostgreSQL workflow without provisioning the corresponding services.
 
-The API listens on `http://127.0.0.1:5000`.
+For reproducible execution by the research team, use Ubuntu 22.04.2 LTS, Python 3.10, the pinned Python requirements, Algorand v3.16.2, IPFS Kubo v0.18.1, PostgreSQL 14.9, and Docker Engine 24.0.6. Configure local endpoints and credentials using .env.example; never publish populated secrets.
 
-## API endpoints
+## 7. Experiments and reporting
 
-- `GET /health` — service status
-- `POST /ehr/upload` — multipart upload with field name `file`; encrypts and stores the ciphertext in IPFS
-- `POST /ehr/verify` — JSON body `{"cid":"...","sha256":"..."}`; retrieves ciphertext and verifies its digest
+Performance metrics should be measured and reported with their workload, hardware, node configuration, software versions, warm-up policy, repetitions, and aggregation method. Distinguish clearly between local simulations, measurements from a local test environment, Algorand TestNet observations, and theoretical or illustrative values.
 
-Example upload:
+Do not label simulated TPS, latency, storage, or contract-efficiency values as measured network performance. Preserve raw experiment outputs and scripts so reported graphs can be reproduced.
 
-```bash
-curl -X POST http://127.0.0.1:5000/ehr/upload \
-  -F "file=@sample_record.txt"
-```
+## 8. Current implementation limitations
 
-The demo response contains the IPFS CID, SHA-256 digest, and a one-time base64 encryption key. Treat that key as a secret. The example does not implement a complete patient identity, consent, key-recovery, or role-management workflow.
+The current codebase contains demonstration modules for encryption, IPFS transfer, Flask upload/verification, account registration/authentication, consent-contract examples, Algorand audit-note anchoring, and a VRF-like selection simulation. These modules are not yet a single end-to-end clinical workflow. In particular, the Flask API does not yet enforce patient/hospital authentication and consent on every EHR operation, and the current Algorand helper does not call the PyTeal application. Database-backed persistence and full integration require separate verification and tests.
 
-## Algorand anchoring
+The validator-selection file is a reproducible HMAC-based simulation. It is not Algorand's native cryptographic VRF, does not modify Algorand P-PoS, and must be described as a simulation in publications.
 
-`blockchain/algorand_client.py` contains an optional TestNet helper. Set `ALGORAND_ALGOD_ADDRESS`, `ALGORAND_ALGOD_TOKEN`, and `ALGORAND_SENDER_MNEMONIC` in `.env`. The sender account must be funded on TestNet.
+## 9. License
 
-The helper sends a zero-value self-payment with a compact note containing the CID and digest. This demonstrates immutable audit anchoring; it is **not** a deployed smart-contract call. Do not anchor personal information.
-
-## Smart contract
-
-`smart_contracts/ehr_registry.py` is a PyTeal starter illustrating application state for a record digest and CID. Compile and audit it before deployment. It is not wired into the Flask flow yet.
-
-## Modified P-PoS / VRF research component
-
-`experiments/vrf_selection_simulation.py` is a reproducible HMAC-based lottery simulation for comparing stake-weighted selection variants. It is **not Algorand's native VRF implementation and does not modify Algorand consensus**. Modifying the live Algorand P-PoS protocol would require protocol-level implementation, testing, and a separate network/client build.
-
-## Security and research limitations
-
-- AES-GCM keys are generated per upload; this demo returns the key to the uploader. Production key lifecycle and authorized sharing are not implemented.
-- IPFS content may be publicly retrievable if the node/network is public. Encryption is essential; consider a private IPFS deployment.
-- The demo API has no authentication, authorization, rate limiting, audit-grade identity, or consent enforcement.
-- The sample contract is a teaching scaffold and needs formal review, testing, and deployment configuration.
-- Performance results must be measured on a documented environment. Do not report simulated values as measured Algorand network performance.
-
-## Suggested next research milestones
-
-1. Add patient/provider identity and role-based authentication.
-2. Implement consent grant/revoke with Algorand application calls.
-3. Add secure key exchange / proxy re-encryption with a reviewed scheme.
-4. Integrate FHIR resources and ABHA-compatible interfaces only after standards and policy review.
-5. Benchmark throughput, confirmation latency, contract execution success, and storage growth with reproducible scripts.
-
-## License
-
-MIT. See `LICENSE`.
+See LICENSE.
