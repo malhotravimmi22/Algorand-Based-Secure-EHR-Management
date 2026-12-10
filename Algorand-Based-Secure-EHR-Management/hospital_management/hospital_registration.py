@@ -34,7 +34,7 @@ from flask import Blueprint, jsonify, request
 
 hospital_bp = Blueprint("hospital_management", __name__, url_prefix="/hospitals")
 
-# Demonstration-only in-memory storage.
+# Demonstration-only fallback store; Docker Compose selects PostgreSQL.
 _HOSPITALS: Dict[str, Dict[str, Any]] = {}
 _EMAIL_INDEX: Dict[str, str] = {}
 _REGISTRATION_INDEX: Dict[str, str] = {}
