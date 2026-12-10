@@ -23,7 +23,7 @@ This file provides:
 2. A CSV loader that maps the exact observed dataset columns into
    pseudonymous research records, retaining source feature names and values.
 
-The in-memory account store is demonstration-only. Use a secure database,
+Account persistence can use PostgreSQL when EHR_STORAGE_BACKEND=postgres; the default memory backend is for tests. Session tokens remain process-local. Use a secure database,
 identity verification, authentication/session controls, authorization,
 audit logging, and a reviewed privacy/security design before deployment.
 """
