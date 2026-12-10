@@ -44,3 +44,5 @@ def test_registry_digest_and_cid_validation(monkeypatch):
         client.register_or_update(1, "00000000-0000-0000-0000-000000000001", "bad", "bafy-test")
     with pytest.raises(ValueError, match="CID"):
         client.register_or_update(1, "00000000-0000-0000-0000-000000000001", "00" * 32, "")
+    with pytest.raises(ValueError, match="CID"):
+        client.verify(1, "00000000-0000-0000-0000-000000000001", "00" * 32, "")
