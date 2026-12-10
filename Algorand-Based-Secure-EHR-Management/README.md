@@ -69,7 +69,7 @@ Download the dataset separately from Kaggle under its applicable terms. Keep the
 - Keep encryption keys and Algorand mnemonics outside Git and outside IPFS.
 - Do not place names, ABHA identifiers, diagnoses, or other personal data in public Algorand transactions.
 - IPFS CIDs can be public and content may be cached or pinned by other nodes. Encryption does not conceal metadata.
-- Demonstration in-memory registration/session stores are not persistent and are not production authentication.
+- Patient/hospital registration can use PostgreSQL; bearer sessions remain in memory in this prototype and are not production session management.
 - Consent smart-contract examples do not establish legal consent, identity, or hospital accreditation.
 - Never commit .env, keys, tokens, patient records, generated datasets, or private credentials.
 
@@ -87,7 +87,7 @@ Do not label simulated TPS, latency, storage, or contract-efficiency values as m
 
 ## 8. Current implementation limitations
 
-The current codebase contains demonstration modules for encryption, IPFS transfer, Flask upload/verification, account registration/authentication, consent-contract examples, Algorand audit-note anchoring, and a VRF-like selection simulation. These modules are not yet a single end-to-end clinical workflow. In particular, the Flask API does not yet enforce patient/hospital authentication and consent on every EHR operation, and the current Algorand helper does not call the PyTeal application. Database-backed persistence and full integration require separate verification and tests.
+The current codebase contains demonstration modules for encryption, IPFS transfer, Flask upload/verification, account registration/authentication, consent-contract examples, Algorand audit-note anchoring, PostgreSQL-backed patient/hospital account persistence, and a VRF-like selection simulation. These modules are not yet a single end-to-end clinical workflow. In particular, the Flask API does not yet enforce patient/hospital authentication and consent on every EHR operation, EHR/consent/audit metadata are not yet persisted through PostgreSQL, and the current Algorand helper does not call the PyTeal application.
 
 The validator-selection file is a reproducible HMAC-based simulation. It is not Algorand's native cryptographic VRF, does not modify Algorand P-PoS, and must be described as a simulation in publications.
 
