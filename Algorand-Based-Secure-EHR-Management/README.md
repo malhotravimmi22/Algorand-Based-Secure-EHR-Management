@@ -110,6 +110,8 @@ To run the local demonstration, follow [docs/deployment.md](docs/deployment.md).
 - [Deployment and reviewer guide](docs/deployment.md)
 - [PostgreSQL schema status](database/README.md)
 - [Patient consent smart contract interface and SDK helper](docs/consent_contract.md)
+- [Multi-record EHR integrity registry and SDK extension](docs/ehr_registry.md)
+- [Hospital institutional verification workflow](docs/hospital_verification.md)
 - [Multi-record EHR integrity registry extension](docs/ehr_registry.md)
 - [Hospital institutional verification workflow](docs/hospital_verification.md)
 - [Researcher-operated Algorand TestNet deployment guide](docs/testnet_deployment.md)
