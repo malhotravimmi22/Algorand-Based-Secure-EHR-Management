@@ -6,10 +6,12 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1
 WORKDIR /app
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3.10 python3-pip ca-certificates \
+    && apt-get install -y --no-install-recommends python3.10 python3.10-venv ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+RUN python3.10 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt ./requirements.txt
-RUN python3.10 -m pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 EXPOSE 5000
-CMD ["python3.10", "-m", "backend.app"]
+CMD ["python", "-m", "backend.app"]
