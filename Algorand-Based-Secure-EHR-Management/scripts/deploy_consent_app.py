@@ -9,11 +9,13 @@ import os
 import sys
 
 from algosdk import logic
+from dotenv import load_dotenv
 
 from blockchain.algorand_app_client import AlgorandConsentClient
 
 
 def main() -> int:
+    load_dotenv()  # Load the untracked local .env; exported shell values remain supported.
     network = os.environ.get("ALGORAND_NETWORK", "testnet").strip().lower()
     if network != "testnet":
         raise SystemExit(
