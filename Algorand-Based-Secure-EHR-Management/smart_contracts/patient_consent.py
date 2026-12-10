@@ -77,7 +77,6 @@ def approval_program():
     )
 
     hospital_arg_valid = pt.Len(pt.Txn.application_args[1]) == pt.Int(32)
-    patient_arg_valid = pt.Len(pt.Txn.application_args[1]) == pt.Int(32)
 
     grant_existing_consent = pt.App.box_get(box_name)
     revoke_existing_consent = pt.App.box_get(box_name)
@@ -120,10 +119,10 @@ def approval_program():
     check_value = pt.App.box_get(check_box_name)
 
     check = pt.Seq(
-        check_value,
         pt.Assert(pt.Txn.application_args.length() == pt.Int(3)),
         pt.Assert(pt.Len(pt.Txn.application_args[1]) == pt.Int(32)),
         pt.Assert(pt.Len(pt.Txn.application_args[2]) == pt.Int(32)),
+        check_value,
         pt.Assert(check_value.hasValue()),
         pt.Assert(pt.Btoi(check_value.value()) > pt.Global.latest_timestamp()),
         pt.Approve(),
