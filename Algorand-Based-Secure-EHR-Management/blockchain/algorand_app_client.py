@@ -175,21 +175,10 @@ def submit_patient_signed_consent_transaction(
         raise ValueError("Signed transaction sender is not the authenticated patient's bound wallet.")
     if txn.on_complete != OnComplete.NoOpOC:
         raise ValueError("Only NoOp consent application calls are accepted.")
+    if getattr(txn, "rekey_to", None):
+        raise ValueError("Consent transactions must not rekey the patient's account.")
     args = txn.app_args or []
     expected_hospital = encoding.decode_address(expected_hospital_address)
-    expected_box = consent_box_name(expected_patient_address, expected_hospital_address)
-    # Algorand box references are required in the signed transaction; without
-    # this exact reference the contract cannot access the intended consent box.
-    box_refs = getattr(txn, "boxes", None) or []
-    has_expected_box = any(
-        (
-            (getattr(ref, "app_index", None) == 0 and getattr(ref, "name", None) == expected_box)
-            or (isinstance(ref, (tuple, list)) and len(ref) == 2 and ref[0] == 0 and ref[1] == expected_box)
-        )
-        for ref in box_refs
-    )
-    if not has_expected_box:
-        raise ValueError("Signed transaction must reference the consent box for this patient and hospital.")
     if expected_operation == "grant":
         if len(args) != 3 or args[0] != b"grant" or args[1] != expected_hospital:
             raise ValueError("Signed transaction does not grant consent to the requested hospital.")
@@ -201,6 +190,18 @@ def submit_patient_signed_consent_transaction(
     else:
         if len(args) != 2 or args[0] != b"revoke" or args[1] != expected_hospital:
             raise ValueError("Signed transaction does not revoke consent for the requested hospital.")
+    expected_box = consent_box_name(expected_patient_address, expected_hospital_address)
+    # Require only the intended box reference; the app call has no reason to
+    # access another patient's or hospital's consent box.
+    box_refs = getattr(txn, "boxes", None) or []
+    normalized_boxes = []
+    for ref in box_refs:
+        if getattr(ref, "app_index", None) is not None:
+            normalized_boxes.append((ref.app_index, ref.name))
+        elif isinstance(ref, (tuple, list)) and len(ref) == 2:
+            normalized_boxes.append((ref[0], ref[1]))
+    if normalized_boxes != [(0, expected_box)]:
+        raise ValueError("Signed transaction must reference only the consent box for this patient and hospital.")
     try:
         txid = algod_client.send_raw_transaction(signed)
         confirmed = wait_for_confirmation(algod_client, txid, 10)
