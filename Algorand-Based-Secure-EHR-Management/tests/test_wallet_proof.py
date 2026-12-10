@@ -10,7 +10,7 @@ from blockchain.wallet_proof import (
 
 
 def test_wallet_challenge_verifies_and_is_single_use():
-    address, private_key = account.generate_account()
+    private_key, address = account.generate_account()
     challenge = create_wallet_challenge("PATIENT", "PAT-TEST-001", address)
     signature = util.sign_bytes(challenge["message"].encode("utf-8"), private_key)
     assert verify_wallet_challenge(
@@ -25,7 +25,7 @@ def test_wallet_challenge_verifies_and_is_single_use():
 
 
 def test_wallet_challenge_cannot_be_used_for_another_account():
-    address, _ = account.generate_account()
+    _, address = account.generate_account()
     challenge = create_wallet_challenge("PATIENT", "PAT-TEST-002", address)
     with pytest.raises(ValueError):
         verify_wallet_challenge(
@@ -35,7 +35,7 @@ def test_wallet_challenge_cannot_be_used_for_another_account():
 
 
 def test_wallet_challenge_rejects_wrong_signature():
-    address, _ = account.generate_account()
+    _, address = account.generate_account()
     challenge = create_wallet_challenge("HOSPITAL", "HOSP-TEST-001", address)
     with pytest.raises(ValueError):
         verify_wallet_challenge(
