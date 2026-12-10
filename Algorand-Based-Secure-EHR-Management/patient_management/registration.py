@@ -42,7 +42,7 @@ from flask import Blueprint, jsonify, request
 
 patient_bp = Blueprint("patient_management", __name__, url_prefix="/patients")
 
-# Demonstration-only account storage. Data is lost when the process restarts.
+# In-memory fallback for tests; PostgreSQL is selected with EHR_STORAGE_BACKEND=postgres.
 _PATIENT_ACCOUNTS: Dict[str, Dict[str, Any]] = {}
 _EMAIL_INDEX: Dict[str, str] = {}
 
