@@ -55,8 +55,7 @@ Bind the patient's and hospital's Algorand addresses through the application's a
 
 For EHR retrieval, the API requires a hospital session, both wallet bindings, a configured consent app ID, and a successful on-chain consent check. Use synthetic EHR files only.
 
-
-## 5. Verify the deployed application (read-only)
+## 6. Verify the deployed application (read-only)
 
 After setting `ALGORAND_NETWORK=testnet`, `ALGORAND_ALGOD_ADDRESS`,
 `ALGORAND_ALGOD_TOKEN`, and `ALGORAND_CONSENT_APP_ID` in the local
@@ -73,7 +72,7 @@ submit, fund, grant, revoke, or read patient data. A successful result proves
 only endpoint connectivity and application existence—not that a consent
 transaction or the full EHR workflow works.
 
-## 6. Safety and research reporting
+## 7. Safety and research reporting
 
 - Use TestNet only for this procedure. The helper refuses other network labels.
 - Never share a mnemonic, private key, API token, or populated `.env`.
