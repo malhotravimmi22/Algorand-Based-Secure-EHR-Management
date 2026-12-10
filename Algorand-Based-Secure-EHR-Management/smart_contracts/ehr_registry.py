@@ -63,12 +63,13 @@ def approval_program():
     )
 
     verify_record = pt.Seq(
-        pt.Assert(pt.Txn.application_args.length() == pt.Int(3)),
+        pt.Assert(pt.Txn.application_args.length() == pt.Int(4)),
         pt.Assert(record_key_valid),
         pt.Assert(digest_valid),
+        pt.Assert(cid_valid),
         existing,
         pt.Assert(existing.hasValue()),
-        pt.Assert(pt.Extract(existing.value(), pt.Int(0), pt.Int(32)) == pt.Txn.application_args[2]),
+        pt.Assert(existing.value() == pt.Concat(pt.Txn.application_args[2], pt.Txn.application_args[3])),
         pt.Approve(),
     )
 
