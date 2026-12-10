@@ -38,7 +38,7 @@ Python package pins are in requirements.txt. Docker Engine and external node ver
 ```text
 Algorand-Based-Secure-EHR-Management/
 ├── backend/             Flask API demonstration
-├── blockchain/          Algorand client and validator simulation
+├── blockchain/          Algorand SDK consent-app client and validator simulation
 ├── database/            PostgreSQL schema and database helpers
 ├── encryption/          AES-GCM and SHA-256 utilities
 ├── experiments/         Reproducible research simulations and benchmarks
@@ -89,7 +89,7 @@ Do not label simulated TPS, latency, storage, or contract-efficiency values as m
 
 The current codebase contains demonstration modules for encryption, IPFS transfer, Flask upload/verification, account registration/authentication, consent-contract examples, Algorand audit-note anchoring, PostgreSQL-backed patient/hospital account persistence, and a VRF-like selection simulation. These modules are not yet a single end-to-end clinical workflow. In particular, the Flask API does not yet enforce patient/hospital authentication and consent on every EHR operation, EHR/consent/audit metadata are not yet persisted through PostgreSQL, and the current Algorand helper does not call the PyTeal application.
 
-The validator-selection file is a reproducible HMAC-based simulation. It is not Algorand's native cryptographic VRF, does not modify Algorand P-PoS, and must be described as a simulation in publications.
+The Algorand consent SDK helper can explicitly deploy and call the PyTeal application when a researcher supplies a dedicated TestNet signer and Algod endpoint. No live deployment is performed by CI or by importing the module. The validator-selection file is a reproducible HMAC-based simulation. It is not Algorand's native cryptographic VRF, does not modify Algorand P-PoS, and must be described as a simulation in publications.
 
 ## 9. License
 
@@ -109,4 +109,4 @@ To run the local demonstration, follow [docs/deployment.md](docs/deployment.md).
 - [Experimental environment and reproducibility](docs/experimental_environment.md)
 - [Deployment and reviewer guide](docs/deployment.md)
 - [PostgreSQL schema status](database/README.md)
-- [Patient consent smart contract interface and security boundaries](docs/consent_contract.md)
+- [Patient consent smart contract interface, SDK helper, and TestNet procedure](docs/consent_contract.md)
