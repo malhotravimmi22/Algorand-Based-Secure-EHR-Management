@@ -37,9 +37,9 @@ The Flask application is in `backend/app.py`. The endpoints below are for synthe
 
 ## Security limitations
 
-- Patient and hospital accounts and bearer sessions are held in process memory and are lost on restart.
+- Patient and hospital accounts use PostgreSQL when `EHR_STORAGE_BACKEND=postgres`; otherwise the default in-memory demonstration store is used. Bearer sessions remain in process memory and are lost on restart.
 - Hospital registration is self-declared. No government registry, license, or accreditation check is performed. The hospital login rejects accounts still marked pending.
 - EHR upload and verification endpoints do not enforce patient login, hospital login, or on-chain consent. Do not use these endpoints with real patient information.
 - The upload demonstration returns the AES key in its response. This is not an acceptable production key exchange or key-management design.
-- The API does not currently persist registration data or EHR metadata through the PostgreSQL helper.
+- Patient/hospital registration records are persisted through PostgreSQL when the PostgreSQL backend is selected. EHR record metadata, consent events, and audit events are not yet written by the Flask endpoints.
 - The API's `/health` endpoint is a liveness check only, not a readiness check for PostgreSQL, IPFS, or Algorand.
