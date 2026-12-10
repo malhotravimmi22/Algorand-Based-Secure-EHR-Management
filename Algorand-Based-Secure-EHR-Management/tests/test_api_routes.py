@@ -79,3 +79,13 @@ def test_secure_ehr_routes_require_authenticated_sessions():
     retrieve = client.get("/ehr/records/00000000-0000-0000-0000-000000000000")
     assert upload.status_code == 401
     assert retrieve.status_code == 401
+
+
+def test_wallet_binding_requires_an_authenticated_account():
+    client = app.test_client()
+    challenge = client.post("/wallet/challenge", json={"address": "invalid"})
+    verify = client.post("/wallet/verify", json={
+        "nonce": "not-a-real-nonce", "signature_base64": "eA==",
+    })
+    assert challenge.status_code == 401
+    assert verify.status_code == 401
