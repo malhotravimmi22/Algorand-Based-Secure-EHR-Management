@@ -6,6 +6,8 @@ A research and demonstration repository for consent-aware Electronic Health Reco
 
 > **Research prototype only.** This is not a certified EHR, clinical system, medical device, or production security product. Do not use real patient data. All examples and tests must use synthetic data. Obtain institutional ethics, privacy, security, and legal review before any real-world use.
 
+> **Data protection and responsible use:** Do not use real patient data. This repository is not a certified EHR or production clinical system. See this README for implementation limitations and security boundaries.
+
 ## 1. Fixed experimental environment
 
 The repository targets the following environment. Dependency versions must not be silently upgraded because doing so can change behavior and undermine reproducibility.
