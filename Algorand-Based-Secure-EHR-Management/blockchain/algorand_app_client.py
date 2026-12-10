@@ -201,7 +201,7 @@ def submit_patient_signed_consent_transaction(
         elif isinstance(ref, (tuple, list)) and len(ref) == 2:
             normalized_boxes.append((ref[0], ref[1]))
     if normalized_boxes != [(0, expected_box)]:
-        raise ValueError("Signed transaction must reference only the consent box for this patient and hospital.")
+        raise ValueError("Signed transaction must reference the consent box only for this patient and hospital.")
     try:
         txid = algod_client.send_raw_transaction(signed)
         confirmed = wait_for_confirmation(algod_client, txid, 10)
