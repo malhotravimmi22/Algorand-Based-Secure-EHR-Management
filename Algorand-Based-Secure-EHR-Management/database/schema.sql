@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS hospitals (
     hospital_name VARCHAR(250) NOT NULL,
     registration_number VARCHAR(100) UNIQUE NOT NULL,
     email VARCHAR(320) UNIQUE NOT NULL,
+    address TEXT,
     password_salt_hex VARCHAR(64) NOT NULL,
     password_hash_hex VARCHAR(128) NOT NULL,
     verification_status VARCHAR(32) NOT NULL DEFAULT 'pending',
