@@ -71,6 +71,63 @@ def legacy_verify_disabled():
     }), 410
 
 
+
+@app.post("/wallet/challenge")
+def wallet_challenge():
+    """Issue a short-lived, account-bound message for Algorand signBytes."""
+    patient_id = get_patient_from_token(_bearer_token())
+    hospital_id = get_hospital_from_token(_bearer_token())
+    payload = request.get_json(silent=True) or {}
+    address = payload.get("address", "")
+    if bool(patient_id) == bool(hospital_id):
+        return jsonify({"error": "Authenticate as exactly one patient or hospital."}), 401
+    actor_type, actor_id = ("PATIENT", patient_id) if patient_id else ("HOSPITAL", hospital_id)
+    try:
+        from blockchain.wallet_proof import create_wallet_challenge
+        challenge = create_wallet_challenge(actor_type, actor_id, address)
+        return jsonify(challenge), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.post("/wallet/verify")
+def wallet_verify():
+    """Verify a wallet signBytes signature and bind its public address once."""
+    patient_id = get_patient_from_token(_bearer_token())
+    hospital_id = get_hospital_from_token(_bearer_token())
+    payload = request.get_json(silent=True) or {}
+    nonce = payload.get("nonce", "")
+    signature = payload.get("signature_base64", "")
+    if bool(patient_id) == bool(hospital_id):
+        return jsonify({"error": "Authenticate as exactly one patient or hospital."}), 401
+    actor_type, actor_id = ("PATIENT", patient_id) if patient_id else ("HOSPITAL", hospital_id)
+    try:
+        from blockchain.wallet_proof import verify_wallet_challenge
+        address = verify_wallet_challenge(
+            actor_type=actor_type, actor_id=actor_id,
+            nonce=nonce, signature_base64=signature,
+        )
+        from database.repositories import (
+            bind_patient_wallet, bind_hospital_wallet,
+        )
+        if os.getenv("EHR_STORAGE_BACKEND", "memory").lower() != "postgres":
+            return jsonify({"error": "Wallet binding requires PostgreSQL mode."}), 503
+        bound = (
+            bind_patient_wallet(actor_id, address)
+            if actor_type == "PATIENT"
+            else bind_hospital_wallet(actor_id, address)
+        )
+        if not bound:
+            return jsonify({"error": "Account not found or wallet already bound to another address."}), 409
+        return jsonify({
+            "message": "Algorand wallet control verified and address bound.",
+            "actor_type": actor_type, "address": address,
+            "identity_note": "This proves key control only, not real-world identity or accreditation.",
+        }), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @app.post("/ehr/records")
 def upload_ehr_record():
     unavailable = _postgres_required()
