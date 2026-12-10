@@ -132,6 +132,73 @@ def wallet_verify():
         return jsonify({"error": str(exc)}), 400
 
 
+
+@app.post("/consent/transactions")
+def submit_consent_transaction():
+    """Submit a grant/revoke transaction signed by the patient's own wallet."""
+    unavailable = _postgres_required()
+    if unavailable:
+        return unavailable
+    patient_id = get_patient_from_token(_bearer_token())
+    if not patient_id:
+        return jsonify({"error": "A valid patient Bearer session is required."}), 401
+    payload = request.get_json(silent=True) or {}
+    operation = payload.get("operation")
+    hospital_id = payload.get("hospital_id")
+    signed_blob = payload.get("signed_transaction_base64")
+    if operation not in {"grant", "revoke"} or not hospital_id or not signed_blob:
+        return jsonify({
+            "error": "operation, hospital_id, and signed_transaction_base64 are required."
+        }), 400
+    try:
+        from database.repositories import (
+            get_patient_wallet, get_hospital_wallet, add_audit_event,
+        )
+        patient_wallet = get_patient_wallet(patient_id)
+        hospital_wallet = get_hospital_wallet(hospital_id)
+        if not patient_wallet or not hospital_wallet:
+            return jsonify({"error": "Both patient and hospital wallet bindings are required."}), 403
+        app_id = int(os.environ["ALGORAND_CONSENT_APP_ID"])
+        algod_address = os.environ["ALGORAND_ALGOD_ADDRESS"]
+        algod_token = os.getenv("ALGORAND_ALGOD_TOKEN", "")
+        from algosdk.v2client import algod
+        from blockchain.algorand_app_client import submit_patient_signed_consent_transaction
+        result = submit_patient_signed_consent_transaction(
+            algod_client=algod.AlgodClient(algod_token, algod_address),
+            signed_transaction_base64=signed_blob,
+            expected_app_id=app_id,
+            expected_patient_address=patient_wallet,
+            expected_hospital_address=hospital_wallet,
+            expected_operation=operation,
+        )
+        add_audit_event(
+            actor_type="PATIENT", actor_id=patient_id,
+            event_type=f"CONSENT_{operation.upper()}",
+            resource_reference=hospital_id, outcome="SUCCESS",
+            algorand_txid=result["txid"],
+        )
+        return jsonify({
+            "message": f"Patient-signed consent {operation} transaction confirmed.",
+            **result,
+        }), 200
+    except KeyError:
+        return jsonify({"error": "Algorand application/node configuration is incomplete."}), 503
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("Patient-signed consent transaction failed")
+        try:
+            from database.repositories import add_audit_event
+            add_audit_event(
+                actor_type="PATIENT", actor_id=patient_id,
+                event_type=f"CONSENT_{str(operation).upper()}",
+                resource_reference=str(hospital_id), outcome="FAILED",
+            )
+        except Exception:
+            app.logger.exception("Could not persist consent failure audit event")
+        return jsonify({"error": "Consent transaction was not confirmed."}), 503
+
+
 @app.post("/ehr/records")
 def upload_ehr_record():
     unavailable = _postgres_required()
