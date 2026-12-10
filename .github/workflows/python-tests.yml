@@ -10,22 +10,24 @@ jobs:
   tests:
     runs-on: ubuntu-22.04
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
+      - name: Download source archive
+        shell: bash
+        run: |
+          REF="${{ github.head_ref || github.ref_name }}"
+          mkdir -p source
+          curl --fail --location --retry 3 "https://api.github.com/repos/${{ github.repository }}/tarball/${REF}" --output source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1 -C source
       - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
           python-version: '3.10.13'
           cache: pip
-          cache-dependency-path: Algorand-Based-Secure-EHR-Management/requirements.txt
       - name: Install pinned Python dependencies
-        working-directory: Algorand-Based-Secure-EHR-Management
+        working-directory: source/Algorand-Based-Secure-EHR-Management
         run: python -m pip install -r requirements.txt
       - name: Compile Python sources
-        working-directory: Algorand-Based-Secure-EHR-Management
+        working-directory: source/Algorand-Based-Secure-EHR-Management
         run: python -m compileall -q .
       - name: Run synthetic unit tests
-        working-directory: Algorand-Based-Secure-EHR-Management
+        working-directory: source/Algorand-Based-Secure-EHR-Management
         run: python -m pytest -q
