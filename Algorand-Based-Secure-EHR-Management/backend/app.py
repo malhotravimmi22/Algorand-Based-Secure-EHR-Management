@@ -215,6 +215,9 @@ def upload_ehr_record():
         return jsonify({"error": "Uploaded file is empty."}), 400
 
     try:
+        registry_app_id = int(os.environ["ALGORAND_EHR_REGISTRY_APP_ID"])
+        from blockchain.ehr_registry_client import AlgorandEHRRegistryClient
+        registry = AlgorandEHRRegistryClient()
         from ehr_management.pipeline import load_key_encryption_key, store_encrypted_ehr
         from database.repositories import create_ehr_record, add_audit_event
         metadata = store_encrypted_ehr(
@@ -222,6 +225,11 @@ def upload_ehr_record():
             key_encryption_key=load_key_encryption_key(),
         )
         record_id = str(uuid.uuid4())
+        # Publish the integrity anchor before making the PostgreSQL record active.
+        # A failed DB write can leave an orphaned chain/IPFS object, never a readable row.
+        registry_result = registry.register_or_update(
+            registry_app_id, record_id, metadata["ciphertext_sha256"], metadata["cid"],
+        )
         create_ehr_record(
             record_id=record_id, patient_id=patient_id, cid=metadata["cid"],
             ciphertext_sha256=metadata["ciphertext_sha256"],
@@ -232,9 +240,11 @@ def upload_ehr_record():
         add_audit_event(
             actor_type="PATIENT", actor_id=patient_id, event_type="EHR_UPLOAD",
             resource_reference=record_id, outcome="SUCCESS",
+            algorand_txid=registry_result.get("txid"),
         )
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 503
+    except (KeyError, ValueError) as exc:
+        app.logger.warning("Secure EHR upload configuration/validation issue: %s", exc)
+        return jsonify({"error": "EHR storage or Algorand registry configuration is incomplete."}), 503
     except Exception:
         app.logger.exception("Secure EHR upload failed")
         return jsonify({"error": "EHR upload could not be completed."}), 503
@@ -278,6 +288,13 @@ def retrieve_ehr_record(record_id: str):
             )
             return jsonify({"error": "Patient and hospital wallet bindings are required."}), 403
 
+        registry_app_id = int(os.environ["ALGORAND_EHR_REGISTRY_APP_ID"])
+        from blockchain.ehr_registry_client import AlgorandEHRRegistryClient
+        registry = AlgorandEHRRegistryClient()
+        registry_result = registry.verify(
+            registry_app_id, record_id, record["ciphertext_sha256"], record["cid"],
+        )
+
         app_id = int(os.environ["ALGORAND_CONSENT_APP_ID"])
         from blockchain.algorand_app_client import AlgorandConsentClient
         chain = AlgorandConsentClient()
@@ -293,10 +310,10 @@ def retrieve_ehr_record(record_id: str):
         add_audit_event(
             actor_type="HOSPITAL", actor_id=hospital_id, event_type="EHR_READ",
             resource_reference=record_id, outcome="SUCCESS",
-            algorand_txid=check_result.get("txid"),
+            algorand_txid=check_result.get("txid") or registry_result.get("txid"),
         )
     except KeyError:
-        return jsonify({"error": "ALGORAND_CONSENT_APP_ID is not configured."}), 503
+        return jsonify({"error": "Algorand consent/registry application configuration is incomplete."}), 503
     except Exception:
         # Algorand contract rejection, unavailable node, integrity error, or
         # decryption failure all deny access. Never fall back to DB consent.
