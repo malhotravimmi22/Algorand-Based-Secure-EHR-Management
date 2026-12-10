@@ -109,6 +109,7 @@ To run the local demonstration, follow [docs/deployment.md](docs/deployment.md).
 - [Experimental environment and reproducibility](docs/experimental_environment.md)
 - [Deployment and reviewer guide](docs/deployment.md)
 - [PostgreSQL schema status](database/README.md)
-- [Patient consent smart contract interface, SDK helper, and TestNet procedure](docs/consent_contract.md)
+- [Patient consent smart contract interface and SDK helper](docs/consent_contract.md)
+- [Researcher-operated Algorand TestNet deployment guide](docs/testnet_deployment.md)
 - [Encrypted EHR/IPFS storage pipeline and security boundaries](docs/ehr_storage_pipeline.md)
 - [Stage 6 secure EHR access, wallet prerequisites, and API flow](docs/stage6_secure_access.md)
