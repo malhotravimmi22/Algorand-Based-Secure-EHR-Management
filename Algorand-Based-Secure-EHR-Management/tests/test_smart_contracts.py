@@ -37,11 +37,13 @@ def test_ehr_registry_rejects_non_32_byte_record_keys():
         record_box_name(b"short")
 
 
-def test_ehr_registry_dispatches_admin_set_and_digest_verify():
+def test_ehr_registry_dispatches_admin_set_and_digest_and_cid_verify():
     approval = pt.compileTeal(ehr_registry_program(), pt.Mode.Application, version=8)
     assert "set" in approval
     assert "verify" in approval
     assert "box_del" not in approval
+    # Verification compares the complete stored value (digest || CID).
+    assert "concat" in approval
 
 
 def test_patient_consent_compiles_to_teal_v8():
