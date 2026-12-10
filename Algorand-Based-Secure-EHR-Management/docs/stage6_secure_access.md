@@ -93,3 +93,34 @@ wallet-signed transaction submission path is implemented and tested, consent
 grant/revoke must be performed through a controlled TestNet script using the
 patient's own test account. Never place a patient mnemonic in Flask
 environment variables or the public repository.
+
+
+## Patient-signed consent transaction API
+
+The patient signs the application call locally with their wallet. The API
+accepts only the signed transaction; it never receives a mnemonic or private
+key.
+
+1. Obtain the patient's bound address and the hospital's bound address through
+   the authenticated application workflow.
+2. Construct an Algorand application-call transaction targeting
+   `ALGORAND_CONSENT_APP_ID`, with `NoOp` completion and the exact contract
+   arguments:
+   - Grant: `[b"grant", hospital_address_bytes, expiry_uint64_big_endian]`
+   - Revoke: `[b"revoke", hospital_address_bytes]`
+   - Include the consent box reference:
+     `b"consent:" + patient_address_bytes + hospital_address_bytes`.
+3. Show the operation, hospital, and expiry to the patient and have the wallet
+   sign the transaction.
+4. POST to `/consent/transactions` with the patient Bearer token and JSON:
+   `{"operation":"grant","hospital_id":"...","signed_transaction_base64":"..."}`
+   (use `revoke` for revocation).
+5. The API checks the app ID, transaction type, NoOp completion, patient sender,
+   operation, hospital wallet, and grant argument shape before submitting it
+   to Algod. It returns success only after confirmation and records the
+   transaction ID in the audit log.
+
+The signed transaction must be prepared with current network parameters and
+the correct box reference. The Algod node remains the final signature,
+validity-window, fee, and execution authority. This endpoint does not create
+the patient's signature and cannot make a server-held key act as the patient.
